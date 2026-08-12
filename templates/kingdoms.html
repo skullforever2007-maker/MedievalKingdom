@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}{% if table_name %}{{ table_label }} | Medieval Kingdom{% else %}Tables | Medieval Kingdom{% endif %}{% endblock %}
+{% block content %}
+{% if table_name %}
+<section class="hero-card compact">
+  <div>
+    <p class="eyebrow">Table browser</p>
+    <h2>{{ table_label }}</h2>
+    <p class="hero-copy">Only tables permitted for your current role are shown here.</p>
+  </div>
+  <div class="action-row">
+    {% if table_name and can_edit(table_name) %}
+      <a class="button button-primary" href="{{ url_for('manage_record', table_name=table_name) }}">
+        ＋ Add record
+      </a>
+    {% endif %}
+    <a class="button button-ghost" href="{{ url_for('tables_index') }}">All tables</a>
+  </div>
+</section>
+
+<section class="card data-card">
+  <div class="card-header">
+    <div>
+      <p class="eyebrow">Search & filter</p>
+      <h3>Refine records</h3>
+    </div>
+  </div>
+  <form method="get" class="filters-row">
+    <label>
+      Search
+      <input type="text" name="search" value="{{ search or '' }}" placeholder="Search records">
+    </label>
+    {% if filters %}
+    <label>
+      Filter
+      <select name="filter">
+        <option value="">All</option>
+        {% for option in filters %}
+          <option value="{{ option }}" {% if filter_value == option %}selected{% endif %}>{{ option }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <button class="button button-primary" type="submit">Apply</button>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          {% for column in columns %}
+            <th>{{ column }}</th>
+          {% endfor %}
+          {% if table_name and can_edit(table_name) %}
+            <th>Actions</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            {% for column in columns %}
+              <td>{{ row[column] if row[column] is not none else '' }}</td>
+            {% endfor %}
+            {% if table_name and can_edit(table_name) %}
+              <td>
+                {% set pk_query = [] %}
+                {% for pk in pk_cols %}{% set _ = pk_query.append(pk ~ '=' ~ (row[pk] if row[pk] is not none else ''))%}{% endfor %}
+                <a class="table-action"
+                   href="{{ url_for('manage_record', table_name=table_name) }}?{{ pk_query | join('&') }}">
+                  Edit
+                </a>
+              </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+        {% if not rows %}
+          <tr><td colspan="{{ columns|length + (1 if table_name and can_edit(table_name) else 0) }}" style="text-align:center;color:var(--muted);padding:28px">No records found.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="hero-card compact">
+  <div>
+    <p class="eyebrow">Table library</p>
+    <h2>Available kingdom tables</h2>
+    <p class="hero-copy">Open a table to inspect or filter its records. Access is still limited by your logged-in role.</p>
+  </div>
+  <a class="button button-ghost" href="{{ url_for('index') }}">Dashboard</a>
+</section>
+
+<section class="table-grid">
+  {% set visible_tables = role_tables if role_tables else tables %}
+  {% for table in visible_tables %}
+    <a class="table-tile" href="{{ url_for('browse_table', table_name=table) }}">
+      <strong>{{ table_labels[table] }}</strong>
+      <span>Open records</span>
+    </a>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

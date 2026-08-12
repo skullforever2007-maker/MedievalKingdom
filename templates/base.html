@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Medieval Kingdom{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Medieval Kingdom Database</p>
+        <h1>Royal Records & Treasury</h1>
+      </div>
+      <div class="topbar-meta">
+        {% if is_logged_in %}
+        <div class="user-pill">
+          <span>{{ current_user }}</span>
+          <small>{{ current_role }}</small>
+        </div>
+        <a class="button button-ghost" href="{{ url_for('logout') }}">Logout</a>
+        {% endif %}
+      </div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <section class="flash-stack">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        </section>
+      {% endif %}
+    {% endwith %}
+
+    <main class="content-wrap">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

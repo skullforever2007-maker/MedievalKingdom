@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login | Medieval Kingdom</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-body">
+  <main class="login-grid">
+    <section class="login-hero">
+      <p class="eyebrow">Choose your office</p>
+      <h1>Enter the kingdom as the correct royal user.</h1>
+      <p>
+        The dashboard and table access change based on the user you log in as.
+        Pick a role, enter the matching password, and the site will unlock only the permitted records.
+      </p>
+      <div class="role-list">
+        {% for username, data in users.items() %}
+          <article class="role-card">
+            <strong>{{ data.role }}</strong>
+            <span>{{ username }}</span>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="login-panel">
+      <div class="panel-card">
+        <h2>Royal Sign-In</h2>
+        <form method="post" class="login-form">
+          <label>
+            User
+            <select name="username" required>
+              <option value="">Select a user</option>
+              {% for username, data in users.items() %}
+                <option value="{{ username }}">{{ data.role }} ({{ username }})</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>
+            Password
+            <input type="password" name="password" placeholder="Enter password" required>
+          </label>
+          <button class="button button-primary" type="submit">Enter Dashboard</button>
+        </form>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

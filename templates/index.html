@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard | Medieval Kingdom{% endblock %}
+{% block content %}
+<section class="hero-card">
+  <div>
+    <p class="eyebrow">Dashboard</p>
+    <h2>Kingdom overview by region area</h2>
+    <p class="hero-copy">A pie chart below shows how the kingdom is divided across its regions by total area in acres.</p>
+  </div>
+  <div class="hero-stats">
+    <article>
+      <strong>{{ total_tables }}</strong>
+      <span>Tables tracked</span>
+    </article>
+    <article>
+      <strong>{{ total_records }}</strong>
+      <span>Total records</span>
+    </article>
+  </div>
+</section>
+
+<section class="dashboard-grid">
+  <article class="card chart-card">
+    <div class="card-header">
+      <div>
+        <p class="eyebrow">Territory split</p>
+        <h3>Regions by area</h3>
+      </div>
+    </div>
+    <canvas id="regionPieChart" height="280"></canvas>
+  </article>
+
+  <article class="card summary-card">
+    <div class="card-header">
+      <div>
+        <p class="eyebrow">Schema snapshot</p>
+        <h3>Rows per table</h3>
+      </div>
+    </div>
+    <div class="summary-list">
+      {% for item in table_counts %}
+        <div class="summary-row">
+          <span>{{ item.name }}</span>
+          <strong>{{ item.count }}</strong>
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<section class="card data-card">
+  <div class="card-header">
+    <div>
+      <p class="eyebrow">Regional ledger</p>
+      <h3>Area allocations</h3>
+    </div>
+    <a class="button button-ghost" href="{{ url_for('tables_index') }}">Browse tables</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Region</th>
+          <th>Area in acres</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for region in regions_data %}
+          <tr>
+            <td>{{ region.region }}</td>
+            <td>{{ "{:,.2f}".format(region.area) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+  const regions = {{ regions_data | tojson }};
+  const chartLabels = regions.map(item => item.region);
+  const chartValues = regions.map(item => Number(item.area));
+  const chartColors = [
+    '#7c5c38', '#b77b4d', '#d9a55a', '#8f9d5d', '#4f7d7b',
+    '#6f4c7d', '#9b6a62', '#c55f4a', '#3e5f8a', '#d08b32',
+    '#5a8f6f', '#a96d2b', '#7d8ea8'
+  ];
+
+  const ctx = document.getElementById('regionPieChart');
+  if (ctx && chartLabels.length) {
+    new Chart(ctx, {
+      type: 'pie',
+      data: {
+        labels: chartLabels,
+        datasets: [{
+          data: chartValues,
+          backgroundColor: chartColors.slice(0, chartLabels.length),
+          borderColor: '#f7efe4',
+          borderWidth: 2,
+        }],
+      },
+      options: {
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { color: '#f4eadb' }
+          }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}

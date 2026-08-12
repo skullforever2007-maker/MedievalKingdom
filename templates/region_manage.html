@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Manage Regions | Medieval Kingdom{% endblock %}
+{% block content %}
+<section class="hero-card compact">
+  <div>
+    <p class="eyebrow">Record editor</p>
+    <h2>Manage Regions</h2>
+    <p class="hero-copy">Use this page to add a new region or update an existing one. The table below shows the current records for quick reference.</p>
+  </div>
+  <a class="button button-ghost" href="{{ url_for('browse_table', table_name='Regions') }}">Back to Regions</a>
+</section>
+
+<section class="split-card">
+  <article class="card data-card">
+    <div class="card-header">
+      <div>
+        <p class="eyebrow">Current records</p>
+        <h3>Regions table</h3>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Lord ID</th>
+            <th>Type</th>
+            <th>Area</th>
+            <th>Edit</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for region in regions %}
+            <tr>
+              <td>{{ region.region_id }}</td>
+              <td>{{ region.region_name }}</td>
+              <td>{{ region.lord_id }}</td>
+              <td>{{ region.region_type }}</td>
+              <td>{{ region.area_in_acres }}</td>
+              <td><a class="table-action" href="{{ url_for('manage_regions', region_id=region.region_id) }}">Edit</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="card data-card">
+    <div class="card-header">
+      <div>
+        <p class="eyebrow">Create or update</p>
+        <h3>{% if selected_region %}Edit Region{% else %}Add Region{% endif %}</h3>
+      </div>
+    </div>
+    <form method="post" class="login-form">
+      <input type="hidden" name="region_id" value="{{ selected_region.region_id if selected_region else '' }}">
+      <label>
+        Region name
+        <input type="text" name="region_name" value="{{ selected_region.region_name if selected_region else '' }}" required>
+      </label>
+      <label>
+        Lord
+        <select name="lord_id" required>
+          <option value="">Select a lord</option>
+          {% for lord in lords %}
+            <option value="{{ lord.lord_id }}" {% if selected_region and selected_region.lord_id == lord.lord_id %}selected{% endif %}>
+              {{ lord.title }} ({{ lord.lord_id }})
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Region type
+        <select name="region_type" required>
+          <option value="">Select a type</option>
+          {% for region_type in ['Province', 'Duchy', 'County', 'March', 'Barony', 'Viscounty'] %}
+            <option value="{{ region_type }}" {% if selected_region and selected_region.region_type == region_type %}selected{% endif %}>{{ region_type }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Area in acres
+        <input type="number" step="0.01" min="0.01" name="area_in_acres" value="{{ selected_region.area_in_acres if selected_region else '' }}" required>
+      </label>
+      <button class="button button-primary" type="submit">
+        {% if selected_region %}Update Region{% else %}Add Region{% endif %}
+      </button>
+    </form>
+  </article>
+</section>
+{% endblock %}

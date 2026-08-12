@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% block title %}Manage {{ table_label }} | Medieval Kingdom{% endblock %}
+{% block content %}
+<section class="hero-card compact">
+  <div>
+    <p class="eyebrow">Record editor</p>
+    <h2>Manage {{ table_label }}</h2>
+    <p class="hero-copy">Add a new record or click Edit on any row below to update it.</p>
+  </div>
+  <a class="button button-ghost" href="{{ url_for('browse_table', table_name=table_name) }}">Back to {{ table_label }}</a>
+</section>
+
+<section class="split-card">
+  {# ── LEFT: current records table ── #}
+  <article class="card data-card">
+    <div class="card-header">
+      <div>
+        <p class="eyebrow">Current records</p>
+        <h3>{{ table_label }} table</h3>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            {% for col in columns %}
+              <th>{{ field_meta[col].label if col in field_meta else col }}</th>
+            {% endfor %}
+            <th>Edit</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              {% for col in columns %}
+                <td>{{ row[col] if row[col] is not none else '' }}</td>
+              {% endfor %}
+              <td>
+                {% set pk_query = [] %}
+                {% for pk in pk_cols %}{% set _ = pk_query.append(pk ~ '=' ~ (row[pk] if row[pk] is not none else ''))%}{% endfor %}
+                <a class="table-action"
+                   href="{{ url_for('manage_record', table_name=table_name) }}?{{ pk_query | join('&') }}">
+                  Edit
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+          {% if not rows %}
+            <tr><td colspan="{{ columns|length + 1 }}" style="text-align:center;color:var(--muted);padding:28px">No records yet.</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  {# ── RIGHT: add / edit form ── #}
+  <article class="card data-card">
+    <div class="card-header">
+      <div>
+        <p class="eyebrow">Create or update</p>
+        <h3>{% if is_edit %}Edit Record{% else %}Add Record{% endif %}</h3>
+      </div>
+      {% if is_edit %}
+        <a class="button button-ghost" href="{{ url_for('manage_record', table_name=table_name) }}">Clear / New</a>
+      {% endif %}
+    </div>
+
+    <form method="post" class="login-form">
+      {% for col in columns %}
+        {% set meta = field_meta.get(col, {}) %}
+        {% set is_pk = col in pk_cols %}
+        {% set is_auto = auto_increment and is_pk %}
+        {% set val = selected_record[col] if selected_record and selected_record[col] is not none else '' %}
+
+        {% if is_auto %}
+          {# Hidden for auto-increment PK on insert; shown readonly when editing #}
+          {% if is_edit %}
+            <label>
+              {{ meta.get('label', col) }}
+              <input type="text" name="{{ col }}" value="{{ val }}" readonly style="opacity:0.5;cursor:not-allowed">
+            </label>
+          {% else %}
+            <input type="hidden" name="{{ col }}" value="{{ val }}">
+          {% endif %}
+
+        {% elif meta.get('type') == 'select' %}
+          <label>
+            {{ meta.get('label', col) }}{% if meta.get('required') %} <span style="color:var(--danger)">*</span>{% endif %}
+            <select name="{{ col }}" {% if meta.get('required') %}required{% endif %}>
+              <option value="">— select —</option>
+              {% for opt in meta.get('options', []) %}
+                <option value="{{ opt }}" {% if val == opt %}selected{% endif %}>{{ opt }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+        {% elif meta.get('type') == 'bool' %}
+          <label>
+            {{ meta.get('label', col) }}{% if meta.get('required') %} <span style="color:var(--danger)">*</span>{% endif %}
+            <select name="{{ col }}" {% if meta.get('required') %}required{% endif %}>
+              <option value="">— select —</option>
+              <option value="1" {% if val in (1, '1', True, 'true', 'True') %}selected{% endif %}>Yes</option>
+              <option value="0" {% if val in (0, '0', False, 'false', 'False') %}selected{% endif %}>No</option>
+            </select>
+          </label>
+
+        {% elif meta.get('type') == 'fk_lords' %}
+          <label>
+            {{ meta.get('label', col) }}{% if meta.get('required') %} <span style="color:var(--danger)">*</span>{% endif %}
+            <select name="{{ col }}" {% if meta.get('required') %}required{% endif %}>
+              <option value="">— none —</option>
+              {% for lord in fk_options.lords %}
+                <option value="{{ lord.lord_id }}" {% if val|string == lord.lord_id|string %}selected{% endif %}>
+                  {{ lord.title }} ({{ lord.lord_id }})
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+
+        {% elif meta.get('type') == 'fk_people' %}
+          <label>
+            {{ meta.get('label', col) }}{% if meta.get('required') %} <span style="color:var(--danger)">*</span>{% endif %}
+            <select name="{{ col }}" {% if meta.get('required') %}required{% endif %}>
+              <option value="">— none —</option>
+              {% for p in fk_options.people %}
+                <option value="{{ p.person_id }}" {% if val|string == p.person_id|string %}selected{% endif %}>
+                  {{ p.first_name }} {{ p.last_name or '' }} ({{ p.person_id }})
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+
+        {% elif meta.get('type') == 'fk_regions' %}
+          <label>
+            {{ meta.get('label', col) }}{% if meta.get('required') %} <span style="color:var(--danger)">*</span>{% endif %}
+            <select name="{{ col }}" {% if meta.get('required') %}required{% endif %}>
+              <option value="">— none —</option>
+              {% for r in fk_options.regions %}
+                <option value="{{ r.region_id }}" {% if val|string == r.region_id|string %}selected{% endif %}>
+                  {{ r.region_name }} ({{ r.region_id }})
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+
+        {% elif meta.get('type') == 'fk_crops' %}
+          <label>
+            {{ meta.get('label', col) }}{% if meta.get('required') %} <span style="color:var(--danger)">*</span>{% endif %}
+            <select name="{{ col }}" {% if meta.get('required') %}required{% endif %}>
+              <option value="">— none —</option>
+              {% for c in fk_options.crops %}
+                <option value="{{ c.crop_id }}" {% if val|string == c.crop_id|string %}selected{% endif %}>
+                  {{ c.crop_name }} ({{ c.crop_id }})
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+
+        {% elif meta.get('type') == 'fk_lands' %}
+          <label>
+            {{ meta.get('label', col) }}{% if meta.get('required') %} <span style="color:var(--danger)">*</span>{% endif %}
+            <select name="{{ col }}" {% if meta.get('required') %}required{% endif %}>
+              <option value="">— none —</option>
+              {% for l in fk_options.lands %}
+                <option value="{{ l.land_id }}" {% if val|string == l.land_id|string %}selected{% endif %}>
+                  Land {{ l.land_id }} – Region {{ l.region_id }} ({{ l.area_in_acres }} acres)
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+
+        {% elif meta.get('type') == 'date' %}
+          <label>
+            {{ meta.get('label', col) }}{% if meta.get('required') %} <span style="color:var(--danger)">*</span>{% endif %}
+            <input type="date" name="{{ col }}" value="{{ val }}" {% if meta.get('required') %}required{% endif %}>
+          </label>
+
+        {% elif meta.get('type') in ('int',) %}
+          <label>
+            {{ meta.get('label', col) }}{% if meta.get('required') %} <span style="color:var(--danger)">*</span>{% endif %}
+            <input type="number" step="1" name="{{ col }}" value="{{ val }}"
+              {% if is_pk and not auto_increment %}{% if is_edit %}readonly style="opacity:0.5;cursor:not-allowed"{% endif %}{% endif %}
+              {% if meta.get('required') %}required{% endif %}>
+          </label>
+
+        {% elif meta.get('type') == 'float' %}
+          <label>
+            {{ meta.get('label', col) }}{% if meta.get('required') %} <span style="color:var(--danger)">*</span>{% endif %}
+            <input type="number" step="0.01" name="{{ col }}" value="{{ val }}" {% if meta.get('required') %}required{% endif %}>
+          </label>
+
+        {% else %}
+          <label>
+            {{ meta.get('label', col) }}{% if meta.get('required') %} <span style="color:var(--danger)">*</span>{% endif %}
+            <input type="text" name="{{ col }}" value="{{ val }}" {% if meta.get('required') %}required{% endif %}>
+          </label>
+        {% endif %}
+      {% endfor %}
+
+      <button class="button button-primary" type="submit" style="grid-column:1/-1;justify-self:end;min-width:180px">
+        {% if is_edit %}Update Record{% else %}Add Record{% endif %}
+      </button>
+    </form>
+  </article>
+</section>
+{% endblock %}
